@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskQueue — Linked List</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #fdf0f5;
+      --bg-2:        #fae6ef;
+      --surface:     #ffffff;
+      --surface-2:   #fdf4f8;
+      --border:      #f0cede;
+      --border-2:    #e8b8cf;
+      --tx-1:        #2d1a24;
+      --tx-2:        #8a5470;
+      --tx-3:        #c498b0;
+      --pink:        #e8417a;
+      --pink-h:      #d42e66;
+      --pink-soft:   #f472a8;
+      --pink-dim:    rgba(232,65,122,.1);
+      --pink-dim2:   rgba(232,65,122,.05);
+      --rose:        #ff8fab;
+      --mauve:       #c9748f;
+      --green:       #2d9e6b;
+      --green-dim:   rgba(45,158,107,.08);
+      --green-bd:    rgba(45,158,107,.2);
+      --red:         #e53e3e;
+      --red-dim:     rgba(229,62,62,.08);
+      --sans:        'Outfit', sans-serif;
+      --mono:        'JetBrains Mono', monospace;
+      --r:           14px;
+      --r-sm:        8px;
+      --r-xs:        6px;
+      --sh:          0 2px 8px rgba(200,80,130,.08);
+      --sh-md:       0 8px 28px rgba(200,80,130,.14);
+      --sh-lg:       0 20px 50px rgba(200,80,130,.18);
+    }
+
+    html { font-size: 15px; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--tx-1);
+      line-height: 1.6;
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse at 20% 0%, rgba(232,65,122,.06) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 100%, rgba(255,143,171,.08) 0%, transparent 60%);
+    }
+
+    /* ── Header ── */
+    header {
+      background: rgba(253,240,245,.88);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 30;
+    }
+
+    .hinner {
+      max-width: 1100px; margin: 0 auto;
+      padding: 0 2rem; height: 62px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .brand { display: flex; align-items: center; gap: .65rem; }
+
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--pink) 0%, var(--rose) 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .7rem; font-weight: 800; color: #fff;
+      letter-spacing: -.02em;
+      box-shadow: 0 4px 12px rgba(232,65,122,.35);
+    }
+
+    .brand-name {
+      font-size: 1.05rem; font-weight: 700;
+      color: var(--tx-1); letter-spacing: -.02em;
+    }
+
+    .brand-sub {
+      font-family: var(--mono); font-size: .68rem;
+      color: var(--tx-3); margin-left: .05rem;
+    }
+
+    .h-right { display: flex; align-items: center; gap: .5rem; }
+
+    .chip {
+      font-family: var(--mono); font-size: .7rem; font-weight: 500;
+      padding: .28rem .75rem; border-radius: 20px;
+      border: 1.5px solid var(--border-2);
+      color: var(--tx-2); background: var(--surface);
+    }
+
+    .chip.active {
+      background: linear-gradient(135deg, var(--pink) 0%, var(--pink-soft) 100%);
+      border-color: transparent; color: #fff;
+      box-shadow: 0 3px 10px rgba(232,65,122,.3);
+    }
+
+    /* ── Layout ── */
+    .layout {
+      max-width: 1100px; margin: 0 auto;
+      padding: 2.5rem 2rem;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 2rem; align-items: start;
+    }
+
+    /* ── Panel ── */
+    .panel {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r);
+      padding: 1.6rem;
+      box-shadow: var(--sh);
+      transition: box-shadow .2s;
+    }
+
+    .panel:hover { box-shadow: var(--sh-md); }
+    .panel + .panel { margin-top: 1.25rem; }
+
+    .panel-title {
+      font-size: .7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .1em;
+      color: var(--pink); margin-bottom: 1.3rem;
+      display: flex; align-items: center; gap: .6rem;
+    }
+
+    .panel-title::before {
+      content: '';
+      width: 4px; height: 14px;
+      background: linear-gradient(to bottom, var(--pink), var(--rose));
+      border-radius: 2px;
+    }
+
+    /* ── Form ── */
+    .field { margin-bottom: .95rem; }
+
+    .field-label {
+      display: block; font-size: .78rem; font-weight: 600;
+      color: var(--tx-2); margin-bottom: .38rem;
+    }
+
+    .req { color: var(--pink); }
+
+    input[type="text"], textarea {
+      width: 100%; padding: .6rem .85rem;
+      font-family: var(--sans); font-size: .875rem;
+      color: var(--tx-1); background: var(--surface-2);
+      border: 1.5px solid var(--border); border-radius: var(--r-sm);
+      outline: none; resize: none;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+
+    input[type="text"]::placeholder,
+    textarea::placeholder { color: var(--tx-3); }
+
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--pink-soft);
+      box-shadow: 0 0 0 3px rgba(232,65,122,.1);
+      background: var(--surface);
+    }
+
+    textarea { min-height: 74px; }
+
+    .pos-row {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 1.15rem;
+    }
+
+    .tgl {
+      display: flex; overflow: hidden;
+      border: 1.5px solid var(--border-2);
+      border-radius: var(--r-sm);
+    }
+
+    .tgl input[type="radio"] { display: none; }
+
+    .tgl label {
+      padding: .32rem .9rem; font-size: .78rem; font-weight: 600;
+      color: var(--tx-2); cursor: pointer;
+      background: var(--surface-2);
+      transition: background .15s, color .15s;
+      user-select: none;
+    }
+
+    .tgl label:not(:last-child) { border-right: 1.5px solid var(--border-2); }
+
+    .tgl input:checked + label {
+      background: linear-gradient(135deg, var(--pink) 0%, var(--pink-soft) 100%);
+      color: #fff;
+    }
+
+    .btn-add {
+      width: 100%; padding: .7rem 1rem;
+      font-family: var(--sans); font-size: .9rem; font-weight: 700;
+      background: linear-gradient(135deg, var(--pink) 0%, var(--pink-soft) 100%);
+      color: #fff; border: none; border-radius: var(--r-sm);
+      cursor: pointer; letter-spacing: -.01em;
+      box-shadow: 0 4px 14px rgba(232,65,122,.35);
+      transition: opacity .15s, transform .1s, box-shadow .15s;
+    }
+
+    .btn-add:hover  { opacity: .9; box-shadow: 0 6px 20px rgba(232,65,122,.45); }
+    .btn-add:active { transform: translateY(1px); box-shadow: 0 2px 8px rgba(232,65,122,.3); }
+
+    /* ── Structure view ── */
+    .struct {
+      display: flex; flex-wrap: wrap;
+      align-items: center; gap: .35rem;
+      min-height: 40px; margin-bottom: .85rem;
+    }
+
+    .s-node { display: flex; align-items: center; gap: .28rem; }
+
+    .s-box {
+      font-family: var(--mono); font-size: .65rem;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border-2);
+      border-radius: 6px; padding: .18rem .45rem;
+      color: var(--tx-2); max-width: 68px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      transition: border-color .15s, background .15s;
+    }
+
+    .s-box.done {
+      background: var(--green-dim);
+      border-color: var(--green-bd);
+      color: var(--green);
+    }
+
+    .s-arr { font-family: var(--mono); font-size: .65rem; color: var(--tx-3); }
+
+    .s-empty { font-size: .8rem; color: var(--tx-3); font-style: italic; }
+
+    .struct-hint { font-size: .73rem; color: var(--tx-3); line-height: 1.6; }
+
+    .struct-hint code {
+      font-family: var(--mono); font-size: .68rem;
+      background: var(--pink-dim2);
+      border: 1px solid var(--border);
+      border-radius: 4px; padding: 0 .28rem;
+      color: var(--pink);
+    }
+
+    /* ── Task section ── */
+    .sec-head {
+      display: flex; align-items: baseline;
+      gap: .8rem; margin-bottom: 1.1rem;
+    }
+
+    .sec-title { font-size: 1.05rem; font-weight: 700; }
+    .sec-hint  { font-size: .75rem; color: var(--tx-3); }
+
+    .task-list { display: flex; flex-direction: column; gap: .55rem; }
+
+    /* ── Task card ── */
+    .task {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r); padding: 1rem 1.15rem;
+      display: grid; grid-template-columns: 1fr auto;
+      gap: .9rem; box-shadow: var(--sh);
+      transition: border-color .2s, box-shadow .2s, transform .15s;
+      animation: popIn .22s cubic-bezier(.34,1.56,.64,1) both;
+    }
+
+    .task:hover {
+      border-color: var(--border-2);
+      box-shadow: var(--sh-md);
+      transform: translateY(-1px);
+    }
+
+    .task.done {
+      background: var(--green-dim);
+      border-color: var(--green-bd);
+    }
+
+    .task.done .task-title {
+      text-decoration: line-through;
+      color: var(--tx-3);
+    }
+
+    .task-title {
+      font-size: .92rem; font-weight: 600;
+      color: var(--tx-1); line-height: 1.4;
+    }
+
+    .task-desc {
+      font-size: .78rem; color: var(--tx-2);
+      margin-top: .22rem; line-height: 1.5;
+    }
+
+    .task-meta {
+      display: flex; align-items: center;
+      gap: .5rem; margin-top: .45rem;
+    }
+
+    .task-id {
+      font-family: var(--mono); font-size: .6rem;
+      color: var(--tx-3);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 5px; padding: .1rem .38rem;
+    }
+
+    .badge-status {
+      font-size: .6rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .07em;
+      padding: .1rem .42rem; border-radius: 5px;
+    }
+
+    .badge-status.pending {
+      color: var(--tx-3); background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .badge-status.completed {
+      color: var(--green); background: var(--green-dim);
+      border: 1px solid var(--green-bd);
+    }
+
+    /* Action buttons */
+    .task-actions {
+      display: flex; flex-direction: column;
+      align-items: center; gap: .25rem; flex-shrink: 0;
+    }
+
+    .act {
+      width: 30px; height: 30px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .8rem; font-family: var(--sans);
+      background: var(--surface-2);
+      border: 1.5px solid var(--border-2);
+      border-radius: var(--r-xs); color: var(--tx-3);
+      cursor: pointer; padding: 0;
+      transition: background .12s, color .12s, border-color .12s, transform .1s;
+    }
+
+    .act:hover { transform: scale(1.08); }
+
+    .act.move:hover {
+      background: var(--pink-dim);
+      color: var(--pink);
+      border-color: rgba(232,65,122,.3);
+    }
+
+    .act.done-btn:hover {
+      background: var(--green-dim);
+      color: var(--green);
+      border-color: var(--green-bd);
+    }
+
+    .act.del:hover {
+      background: var(--red-dim);
+      color: var(--red);
+      border-color: rgba(229,62,62,.25);
+    }
+
+    .act:disabled {
+      opacity: .2; cursor: default;
+      pointer-events: none; transform: none;
+    }
+
+    /* ── Empty state ── */
+    .empty {
+      padding: 5rem 2rem; text-align: center;
+    }
+
+    .empty-blob {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: linear-gradient(135deg, rgba(232,65,122,.12), rgba(255,143,171,.08));
+      border: 2px dashed var(--border-2);
+      margin: 0 auto 1.4rem;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+    }
+
+    .empty-title { font-size: 1rem; font-weight: 700; color: var(--tx-2); margin-bottom: .4rem; }
+    .empty-sub   { font-size: .82rem; color: var(--tx-3); }
+
+    /* ── Animations ── */
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 780px) {
+      .layout { grid-template-columns: 1fr; padding: 1.5rem 1rem; }
+      .hinner { padding: 0 1rem; }
+      .brand-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="hinner">
+    <div class="brand">
+      <div class="brand-icon">LL</div>
+      <span class="brand-name">TaskQueue</span>
+      <span class="brand-sub">/ linked list</span>
+    </div>
+    <div class="h-right">
+      <span class="chip">{{ count }} node{{ 's' if count != 1 else '' }}</span>
+      <span class="chip active">{{ done }} done</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside>
+
+    <div class="panel">
+      <p class="panel-title">New Task</p>
+      <form action="/add" method="POST">
+        <div class="field">
+          <label class="field-label" for="f-title">Title <span class="req">*</span></label>
+          <input id="f-title" name="title" type="text"
+            placeholder="What needs to be done?" maxlength="80"
+            autocomplete="off" required />
+        </div>
+        <div class="field">
+          <label class="field-label" for="f-desc">Description</label>
+          <textarea id="f-desc" name="description"
+            placeholder="Add more details..." maxlength="200"></textarea>
+        </div>
+        <div class="pos-row">
+          <span class="field-label" style="margin:0">Insert at</span>
+          <div class="tgl">
+            <input type="radio" name="position" id="pos-end"   value="append"  checked />
+            <label for="pos-end">End</label>
+            <input type="radio" name="position" id="pos-start" value="prepend" />
+            <label for="pos-start">Start</label>
+          </div>
+        </div>
+        <button type="submit" class="btn-add">+ Add Task</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <p class="panel-title">List Structure</p>
+      <div class="struct">
+        {% if tasks %}
+          {% for task in tasks %}
+            <div class="s-node">
+              <div class="s-box {{ 'done' if task.completed else '' }}" title="{{ task.title }}">
+                {{ task.title[:8] }}{{ '…' if task.title|length > 8 else '' }}
+              </div>
+              <span class="s-arr">{{ '→' if not loop.last else '→ null' }}</span>
+            </div>
+          {% endfor %}
+        {% else %}
+          <span class="s-empty">No nodes yet</span>
+        {% endif %}
+      </div>
+      <p class="struct-hint">
+        Each box is a node. The arrow represents its <code>next</code> pointer.
+        The last node always points to <code>null</code>.
+      </p>
+    </div>
+
+  </aside>
+
+  <!-- Task list -->
+  <section>
+    <div class="sec-head">
+      <span class="sec-title">Tasks</span>
+      <span class="sec-hint">Use the arrows to reorder nodes in the list</span>
+    </div>
+
+    {% if tasks %}
+      <div class="task-list">
+        {% for task in tasks %}
+          <div class="task {{ 'done' if task.completed else '' }}">
+            <div>
+              <p class="task-title">{{ task.title }}</p>
+              {% if task.description %}
+                <p class="task-desc">{{ task.description }}</p>
+              {% endif %}
+              <div class="task-meta">
+                <span class="task-id">{{ task.id }}</span>
+                <span class="badge-status {{ 'completed' if task.completed else 'pending' }}">
+                  {{ 'Completed' if task.completed else 'Pending' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="task-actions">
+              <form action="/move/{{ task.id }}" method="POST">
+                <input type="hidden" name="direction" value="up" />
+                <button type="submit" class="act move"
+                  {{ 'disabled' if loop.first else '' }} title="Move up">↑</button>
+              </form>
+              <form action="/move/{{ task.id }}" method="POST">
+                <input type="hidden" name="direction" value="down" />
+                <button type="submit" class="act move"
+                  {{ 'disabled' if loop.last else '' }} title="Move down">↓</button>
+              </form>
+              <form action="/complete/{{ task.id }}" method="POST">
+                <button type="submit" class="act done-btn"
+                  title="{{ 'Mark as pending' if task.completed else 'Mark as done' }}">
+                  {{ '↩' if task.completed else '✓' }}
+                </button>
+              </form>
+              <form action="/delete/{{ task.id }}" method="POST">
+                <button type="submit" class="act del" title="Delete task">✕</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+    {% else %}
+      <div class="empty">
+        <div class="empty-blob">🌸</div>
+        <p class="empty-title">No tasks yet</p>
+        <p class="empty-sub">Add your first task using the form on the left.</p>
+      </div>
+    {% endif %}
+
+  </section>
+</div>
+
+</body>
+</html>
